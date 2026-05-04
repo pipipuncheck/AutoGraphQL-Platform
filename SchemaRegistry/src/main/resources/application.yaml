@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: schema
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/master
+
+  datasource:
+    url: jdbc:postgresql://postgres:5432/users_db
+    username: postgres
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+  data:
+    mongodb:
+      host: mongo
+      port: 27017
+      username: root
+      password: example
+      database: schema
+      authentication-database: admin
+
+  kafka:
+    bootstrap-servers: kafka:29092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: 8092
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: http://discover:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true

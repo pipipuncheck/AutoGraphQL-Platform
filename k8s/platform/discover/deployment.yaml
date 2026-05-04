@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discover
+  namespace: autographs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: discover
+  template:
+    metadata:
+      labels:
+        app: discover
+    spec:
+      containers:
+        - name: discover
+          image: pipipuncheck/discover:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8761

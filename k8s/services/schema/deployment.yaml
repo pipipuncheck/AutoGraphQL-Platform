@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schema
+  namespace: autographs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: schema
+  template:
+    metadata:
+      labels:
+        app: schema
+    spec:
+      containers:
+        - name: schema
+          image: pipipuncheck/schema:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8092
+          envFrom:
+            - configMapRef:
+                name: common-config

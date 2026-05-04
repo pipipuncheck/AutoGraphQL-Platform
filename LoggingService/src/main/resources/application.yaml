@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: logging
+  datasource:
+    url: jdbc:postgresql://postgres:5432/logging_db
+    username: postgres
+    password: password
+  jpa:
+    hibernate:
+      ddl-auto: update
+  liquibase:
+    change-log: classpath:db/changelog.yml
+    enabled: true
+
+  kafka:
+    bootstrap-servers: kafka:29092
+    consumer:
+      group-id: logging-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+server:
+  port: 8091
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: http://discover:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true

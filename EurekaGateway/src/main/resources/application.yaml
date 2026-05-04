@@ -1,0 +1,40 @@
+server:
+  port: 8000
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: eureka
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth
+              uri: lb://auth
+              predicates:
+              - Path=/api/auth/**
+
+            - id: schema
+              uri: lb://schema
+              predicates:
+              - Path=/api/schema/**
+
+          discovery:
+            locator:
+              enabled: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/master
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: http://discover:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true

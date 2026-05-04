@@ -1,0 +1,33 @@
+keycloak:
+  secret: ${KEYCLOAK_CLIENT_SECRET:e0QbBeKO745dvpDAr1UUfJTXjh6zpKo7}
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth
+
+  datasource:
+    url: jdbc:postgresql://postgres:5432/users_db
+    username: postgres
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+  kafka:
+    bootstrap-servers: kafka:29092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+eureka:
+  instance:
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    service-url:
+      defaultZone: http://discover:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true

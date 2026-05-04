@@ -1,0 +1,167 @@
+services:
+  postgres:
+    image: postgres:13.3-alpine
+    container_name: postgres
+    restart: always
+    environment:
+      POSTGRES_DB: keycloak_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - graphql_network
+
+  mongodb:
+    image: mongo:7.0
+    container_name: mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    ports:
+      - "27017:27017"
+    volumes:
+      - mog-mongo-data:/data/db
+    networks:
+      - graphql_network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.4
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    networks:
+      - graphql_network
+    restart: always
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.4
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - graphql_network
+    restart: always
+
+  kafdrop:
+    image: obsidiandynamics/kafdrop:latest
+    container_name: kafdrop
+    depends_on:
+      - kafka
+    ports:
+      - "9000:9000"
+    environment:
+      KAFKA_BROKER_CONNECT: kafka:29092
+    networks:
+      - graphql_network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.2
+    container_name: keycloak
+    command: start-dev
+    restart: always
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: password
+      KC_HOSTNAME_STRICT: false
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - graphql_network
+
+  discover:
+    container_name: discover
+    image: discover
+    ports:
+      - "8761:8761"
+    networks:
+      - graphql_network
+    restart: always
+
+  eureka:
+    container_name: eureka
+    image: eureka
+    ports:
+      - "8000:8000"
+    networks:
+      - graphql_network
+    depends_on:
+      - discover
+    restart: always
+
+  auth:
+    container_name: auth
+    image: auth
+    ports:
+      - "8081:8081"
+    environment:
+      KEYCLOAK_CLIENT_SECRET: etUkwRYJTURkuGmDnSFpTPDxMcHRiTiE
+    networks:
+      - graphql_network
+    depends_on:
+      - discover
+    restart: always
+
+  logging:
+    container_name: logging
+    image: logging
+    ports:
+      - "8091:8091"
+    networks:
+      - graphql_network
+    depends_on:
+      - discover
+    restart: always
+
+  schema:
+    container_name: schema
+    image: schema
+    ports:
+      - "8092:8092"
+    networks:
+      - graphql_network
+    depends_on:
+      - discover
+    restart: always
+
+  metadata:
+    container_name: metadata
+    image: metadata
+    ports:
+      - "8090:8090"
+    networks:
+      - graphql_network
+    depends_on:
+      - discover
+    restart: always
+
+
+networks:
+  graphql_network:
+    driver: bridge
+
+volumes:
+  pgdata:
+  mog-mongo-data:
